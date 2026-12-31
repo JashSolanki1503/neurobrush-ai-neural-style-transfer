@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaIN Style Transfer</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap');
+
+    :root { color-scheme: dark; }
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: 'Inter', sans-serif;
+        color: #eef0ff;
+        background-color: #090b1a;
+        background-image:
+            radial-gradient(ellipse at 10% 0%, rgba(139, 92, 246, 0.28), transparent 50%),
+            radial-gradient(ellipse at 95% 30%, rgba(56, 225, 214, 0.16), transparent 45%),
+            radial-gradient(ellipse at 30% 100%, rgba(236, 72, 153, 0.18), transparent 50%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        line-height: 1.65;
+    }
+    h1, h3, h5, .card-header, .navbar-brand, .btn-primary { font-family: 'Space Grotesk', sans-serif; }
+    .header-section, .container, .footer-section { position: relative; z-index: 1; }
+    #examples, #faq { scroll-margin-top: 100px; }
+    .text-muted { color: #a3a9cc !important; }
+
+    /* Hero */
+    .header-section { padding: 11rem 1rem 6rem; text-align: center; }
+    .header-section h1 {
+        font-size: clamp(2.6rem, 9vw, 6rem);
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        margin-bottom: 1.75rem;
+        background: linear-gradient(100deg, #38e1d6, #8b5cf6 35%, #ec4899 68%, #fbbf24);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .header-section .lead { font-size: 1.3rem; color: #a3a9cc; max-width: max-content; }
+
+    /* Glass panels */
+    #uploadForm > .row.g-4 { --bs-gutter-x: 3rem; --bs-gutter-y: 3rem; }
+    .card {
+        background: rgba(18, 21, 43, 0.82);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        color: #eef0ff;
+        box-shadow: 0 30px 60px -30px #000;
+    }
+    .card-header {
+        background: transparent;
+        border: none;
+        font-size: 1.25rem;
+        padding: 1.75rem 1.5rem 0.5rem !important;
+    }
+    .card-body { padding: 2rem; }
+
+    /* Image areas with a paint-spectrum border */
+    .preview-image {
+        height: 340px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        color: #a3a9cc;
+        border: 2px solid transparent;
+        border-radius: 18px;
+        background:
+            linear-gradient(#0d1023, #0d1023) padding-box,
+            linear-gradient(135deg, #38e1d6, #8b5cf6, #ec4899, #fbbf24) border-box;
+    }
+    .preview-image img { width: 100%; height: 100%; object-fit: contain; }
+
+    .form-control, .form-control:focus {
+        background-color: #0d1023;
+        color: #eef0ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+    }
+    .form-control:focus { border-color: #38e1d6; box-shadow: 0 0 0 0.2rem rgba(56, 225, 214, 0.25); }
+    .form-control::file-selector-button { background: #2a2f55; color: #eef0ff; }
+    .form-control:hover:not(:disabled):not([readonly])::file-selector-button { background: #3a4072; }
+
+    /* Slider and button */
+    .range-wrap { position: relative; margin: 4rem auto 0; max-width: 90%; }
+    .range-wrap label { font-family: 'Space Grotesk', sans-serif !important; color: #eef0ff !important; margin-bottom: 2.75rem !important; }
+    #alphaRange { -webkit-appearance: none; width: 100%; height: 8px; border-radius: 8px; background: #2a2f55; cursor: pointer; }
+    #alphaRange::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 26px; height: 26px; border-radius: 50%;
+        background: #fff; border: 5px solid #8b5cf6;
+        box-shadow: 0 0 18px #8b5cf6;
+    }
+    .range-value {
+        position: absolute; top: -40px; left: 50%; transform: translateX(-50%);
+        padding: 2px 12px; border-radius: 8px;
+        background: #eef0ff; color: #090b1a; font-weight: 600;
+        pointer-events: none;
+    }
+    .btn-primary {
+        font-size: 1.2rem; font-weight: 700; padding: 16px 56px;
+        border: none; border-radius: 50px;
+        background: linear-gradient(100deg, #6d5dfc, #a855f7, #db2777);
+    }
+    .btn-primary:hover, .btn-primary:active, .btn-primary:focus-visible {
+        background: linear-gradient(100deg, #5b4be0, #9333ea, #be185d) !important;
+    }
+    .btn-glow { box-shadow: 0 0 40px -8px #a855f7; }
+
+    /* Result */
+    #resultSection { margin-top: 5rem !important; }
+    #resultSection .card { border-color: #38e1d6 !important; overflow: hidden; }
+    #resultSection .card-header { background: transparent !important; color: #38e1d6 !important; padding-bottom: 1.25rem !important; }
+    #resultSection .card-body { padding: 0; }
+    #resultSection .card-body img { border-radius: 0 !important; }
+
+    /* Background */
+    #neuralCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.8; }
+    .scanlines, .orb { display: none; }
+    .fade-in-up { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; transform: translateY(30px); }
+    @keyframes fadeInUp { to { opacity: 1; transform: none; } }
+
+    /* Loader */
+    .loader-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: rgba(9, 11, 26, 0.93); opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .loader-overlay.active { opacity: 1; pointer-events: all; }
+    .loader-overlay h3 { font-family: 'Space Grotesk', sans-serif !important; }
+    .cyber-spinner { width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(#38e1d6, #8b5cf6, #ec4899, #fbbf24, #38e1d6); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Navbar */
+    .navbar { background: rgba(9, 11, 26, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 1rem 0; }
+    .navbar-brand, .navbar-brand:hover { color: #eef0ff; font-weight: 700; font-size: 1.5rem; }
+    .navbar-brand i { color: #38e1d6; }
+    .nav-link { color: #a3a9cc !important; margin-left: 1.5rem; }
+    .nav-link:hover { color: #38e1d6 !important; }
+
+    /* Examples */
+    .examples-section, .faq-section { margin-top: 9rem; }
+    .examples-section .row.g-4 { --bs-gutter-y: 3rem; }
+    .examples-section .example-flow {
+        display: flex; align-items: center; gap: 2rem; padding: 2rem;
+        background: #0d1023; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
+    }
+    .examples-section .example-inputs { flex: 1; display: grid; gap: 1.75rem; }
+    .examples-section .example-output { flex: 1.5; }
+    .examples-section .example-image { width: 100%; height: 220px; object-fit: contain; border-radius: 14px; background: #161a35; }
+    .examples-section .example-output .example-image { height: 440px; }
+    .examples-section .example-role { color: #a3a9cc; margin-bottom: 0.75rem; }
+    .examples-section .example-arrow { color: #8b5cf6; font-size: 2rem; font-weight: 700; }
+
+    /* FAQ */
+    .faq-section .accordion-item { background: transparent; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; margin-bottom: 1rem; overflow: hidden; }
+    .faq-section .accordion-button { background: #0d1023; color: #eef0ff; font-weight: 600; padding: 1.25rem 1.5rem; box-shadow: none; }
+    .faq-section .accordion-button:not(.collapsed) { background: #232850; }
+    .faq-section .accordion-button:focus-visible { box-shadow: 0 0 0 0.2rem #38e1d6; }
+    .faq-section .accordion-button::after { filter: invert(1) brightness(2); }
+    .faq-section .accordion-body { color: #a3a9cc; padding: 1.25rem 1.5rem; }
+
+    /* Footer */
+    .footer-section { background: #070814; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 5rem 0 2.5rem; margin-top: 9rem; color: #a3a9cc; }
+    .footer-section h5 { color: #eef0ff; margin-bottom: 1.5rem; }
+    .footer-link { display: block; margin-bottom: 0.8rem; color: #a3a9cc; text-decoration: none; }
+    .footer-link:hover { color: #38e1d6; }
+    .social-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.15); color: #eef0ff; text-decoration: none; }
+    .social-icon:hover { background: #8b5cf6; color: #fff; }
+
+    @media (max-width: 767.98px) {
+        .header-section { padding: 8rem 1rem 3rem; }
+        .header-section .lead { white-space: normal !important; width: auto !important; animation: none !important; border: none !important; max-width: 100%; }
+        .card-body { padding: 1.25rem; }
+        .examples-section, .faq-section { margin-top: 5rem; }
+        .examples-section .example-flow { flex-direction: column; padding: 1.25rem; }
+        .examples-section .example-inputs, .examples-section .example-output { width: 100%; }
+        .examples-section .example-output .example-image { height: 300px; }
+        .examples-section .example-arrow { transform: rotate(90deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .fade-in-up { animation: none; opacity: 1; transform: none; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="neuralCanvas"></canvas>
+<div class="scanlines"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<nav class="navbar navbar-expand-lg fixed-top">
+    <div class="container">
+        <a class="navbar-brand" href="#"><i class="fas fa-brain me-2"></i>NeuralArt</a>
+        <button class="navbar-toggler navbar-dark" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="#">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="#examples">Gallery</a></li>
+                <li class="nav-item"><a class="nav-link" href="#examples">Features</a></li>
+                <li class="nav-item"><a class="nav-link" href="#faq">FAQ</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="header-section">
+    <div class="container">
+        <h1 class="display-4 fw-bold">NeuroBrush AI</h1>
+        <p class="lead" style="border-right: 2px solid rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; width: 0; animation: typing 3.5s steps(40, end) forwards, blink-caret .75s step-end infinite; margin: 0 auto; display: inline-block; text-align: left;">Redefine Reality with AI-Powered Artistry</p>
+    </div>
+</div>
+
+<div class="container mb-5 fade-in-up">
+    <form method="post" enctype="multipart/form-data" id="uploadForm">
+        {{ form.hidden_tag() }}
+        
+        <div class="row g-4">
+            <!-- Content Image Section -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header text-center py-3">Content Source</div>
+                    <div class="card-body text-center">
+                        <div class="preview-image mb-3" id="contentPreview">
+                            {% if content_image %}
+                                <img src="{{ url_for('send_image', filename=content_image) }}" alt="Content Image">
+                            {% else %}
+                                <span>Select Content Image</span>
+                            {% endif %}
+                        </div>
+                        {{ form.content(class="form-control", onchange="previewFile(this, 'contentPreview')") }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Style Image Section -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header text-center py-3">Style Reference</div>
+                    <div class="card-body text-center">
+                        <div class="preview-image mb-3" id="stylePreview">
+                            {% if style_image %}
+                                <img src="{{ url_for('send_image', filename=style_image) }}" alt="Style Image">
+                            {% else %}
+                                <span>Select Style Image</span>
+                            {% endif %}
+                        </div>
+                        {{ form.style(class="form-control", onchange="previewFile(this, 'stylePreview')") }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="row justify-content-center mt-4">
+            <div class="col-md-8">
+                <div class="range-wrap">
+                    <label for="alpha" class="form-label fw-bold mb-3 d-block text-center" style="font-family: 'Orbitron', sans-serif; letter-spacing: 1px; color: #a855f7;">STYLE STRENGTH</label>
+                    <div class="position-relative">
+                        <div class="range-value" id="rangeValue">1.0</div>
+                        {{ form.alpha(class="form-control-range", id="alphaRange", type="range", min="0", max="1", step="0.1") }}
+                    </div>
+                </div>
+                <div class="text-center mt-5">
+                    {{ form.submit(class="btn btn-primary shadow-lg btn-glow") }}
+                </div>
+            </div>
+        </div>
+    </form>
+
+    {% if result_image %}
+    <div class="row justify-content-center mt-5" id="resultSection">
+        <div class="col-md-8">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white fw-bold text-center py-3" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">Stylized Result</div>
+                <div class="card-body p-0">
+                    <img src="{{ url_for('send_image', filename=result_image) }}" class="img-fluid w-100" alt="Stylized Image" style="border-radius: 0 0 20px 20px;">
+                </div>
+                <div class="card-footer text-center" style="background: transparent; border-top: none; padding-bottom: 20px;">
+                    <a href="{{ url_for('send_image', filename=result_image) }}" download class="btn btn-outline-light mt-2">Download Result</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if error %}
+        <div class="alert alert-danger mt-4 text-center" role="alert" style="background: rgba(220, 38, 38, 0.2); border-color: #dc2626; color: #fecaca;">
+            <strong>Error:</strong> {{ error }}
+        </div>
+    {% endif %}
+</div>
+
+<section id="examples" class="container examples-section fade-in-up">
+    <div class="card">
+        <div class="card-header text-center py-3">Examples</div>
+        <div class="card-body">
+            <p class="text-center text-muted mb-4">Each example shows the content image, the style below it, and the final output beside them.</p>
+            <div class="row g-4">
+                <div class="col-12">
+                    <div class="example-flow">
+                        <div class="example-inputs">
+                            <div>
+                                <div class="example-role text-center">Content Image</div>
+                                <img src="{{ url_for('send_example', filename='brad_pitt.jpg') }}" alt="Brad Pitt Content" class="example-image">
+                            </div>
+                            <div>
+                                <div class="example-role text-center">Style Image</div>
+                                <img src="{{ url_for('send_example', filename='sketch.png') }}" alt="Sketch Style" class="example-image">
+                            </div>
+                        </div>
+                        <div class="example-arrow">-&gt;</div>
+                        <div class="example-output">
+                            <div class="example-role text-center">Output</div>
+                            <img src="{{ url_for('send_example', filename='stylized_brad_pitt.jpg') }}" alt="Brad Pitt Sketch Result" class="example-image">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="example-flow">
+                        <div class="example-inputs">
+                            <div>
+                                <div class="example-role text-center">Content Image</div>
+                                <img src="{{ url_for('send_example', filename='brad_pitt.jpg') }}" alt="Brad Pitt Content" class="example-image">
+                            </div>
+                            <div>
+                                <div class="example-role text-center">Style Image</div>
+                                <img src="{{ url_for('send_example', filename='picasso_seated_nude_hr.jpg') }}" alt="Picasso Seated Nude Style" class="example-image">
+                            </div>
+                        </div>
+                        <div class="example-arrow">-&gt;</div>
+                        <div class="example-output">
+                            <div class="example-role text-center">Output</div>
+                            <img src="{{ url_for('send_example', filename='stylized_brad_pitt (1).jpg') }}" alt="Brad Pitt Picasso Result" class="example-image">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="faq" class="container faq-section fade-in-up">
+    <div class="card">
+        <div class="card-header text-center py-3">FAQs</div>
+        <div class="card-body">
+            <div class="accordion" id="faqAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHeadingOne">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOne" aria-expanded="false" aria-controls="faqOne">
+                            1. Is it a pretrained model?
+                        </button>
+                    </h2>
+                    <div id="faqOne" class="accordion-collapse collapse" aria-labelledby="faqHeadingOne" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            No, we train a model ourselves.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHeadingTwo">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTwo" aria-expanded="false" aria-controls="faqTwo">
+                            2. Is it a free platform?
+                        </button>
+                    </h2>
+                    <div id="faqTwo" class="accordion-collapse collapse" aria-labelledby="faqHeadingTwo" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            This demo is currently available as a free experience.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHeadingThree">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqThree" aria-expanded="false" aria-controls="faqThree">
+                            3. Which styles of painting can be used?
+                        </button>
+                    </h2>
+                    <div id="faqThree" class="accordion-collapse collapse" aria-labelledby="faqHeadingThree" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            You can use almost any painting style image (impressionist, abstract, cubist, watercolor, sketch, and more) as the style reference.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHeadingFour">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqFour" aria-expanded="false" aria-controls="faqFour">
+                            4. Tech stack of the project?
+                        </button>
+                    </h2>
+                    <div id="faqFour" class="accordion-collapse collapse" aria-labelledby="faqHeadingFour" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Python, PyTorch, Flask.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHeadingFive">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqFive" aria-expanded="false" aria-controls="faqFive">
+                            5. Which dataset / how big data?
+                        </button>
+                    </h2>
+                    <div id="faqFive" class="accordion-collapse collapse" aria-labelledby="faqHeadingFive" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            The model is trained on large-scale image datasets.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer-section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <h5><i class="fas fa-brain me-2"></i>NeuralArt</h5>
+                <p class="mb-4">"Every artist dips his brush in his own soul, and paints his own nature into his pictures."</p>
+                <p class="small text-muted">Empowering creators with state-of-the-art AI tools to reimagine reality through the lens of artistic expression.</p>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <h5>Quick Links</h5>
+                <a href="#" class="footer-link">Home</a>
+                <a href="#" class="footer-link">About Us</a>
+                <a href="#" class="footer-link">Showcase</a>
+                <a href="#" class="footer-link">API Docs</a>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <h5>Contact Us</h5>
+                <p class="mb-2"><i class="fas fa-map-marker-alt me-2"></i> xxxxxxxxxxxxxxxx</p>
+                <p class="mb-2"><i class="fas fa-envelope me-2"></i>abc@gmail.com</p>
+                <p class="mb-2"><i class="fas fa-phone me-2"></i> +1 xxxxxxxxxxx</p>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <h5>Follow Us</h5>
+                <div class="d-flex mb-3">
+                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-github"></i></a>
+                </div>
+                <p class="small text-muted">Subscribe to our newsletter for the latest updates.</p>
+            </div>
+        </div>
+        <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
+        <div class="text-center text-muted small">
+            &copy; 2025 NeuralArt Inc. All rights reserved. | Privacy Policy | Terms of Service
+        </div>
+    </div>
+</footer>
+
+<!-- Loading Overlay -->
+<div class="loader-overlay" id="loader">
+    <div class="cyber-spinner mb-4"></div>
+    <h3 class="text-white" style="font-family: 'Orbitron', sans-serif; letter-spacing: 2px;">PROCESSING</h3>
+    <p class="text-muted">Neural Network is dreaming...</p>
+</div>
+
+<style>
+    /* Typing Animation Keyframes */
+    @keyframes typing {
+        from { width: 0 }
+        to { width: 100% }
+    }
+    @keyframes blink-caret {
+        from, to { border-color: transparent }
+        50% { border-color: rgba(255,255,255,0.75); }
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function previewFile(input, previewId) {
+        const preview = document.getElementById(previewId);
+        const file = input.files[0];
+        const reader = new FileReader();
+
+        reader.addEventListener("load", function () {
+            // Convert image file to base64 string
+            preview.innerHTML = `<img src="${reader.result}" alt="Image Preview">`;
+        }, false);
+
+        if (file) {
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Restore previews if page reloads with data (optional enhancement)
+    window.onload = function() {
+        if(document.getElementById('resultSection')) {
+            document.getElementById('resultSection').scrollIntoView({behavior: "smooth"});
+        }
+        // Neural Network Background Animation
+        const canvas = document.getElementById('neuralCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let mouse = { x: null, y: null, radius: 150 };
+
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 3 + 1.5;
+                // Assign one of 10 colors to group nodes
+                this.hue = Math.floor(Math.random() * 10) * 36;
+                this.density = (Math.random() * 30) + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Mouse interaction
+                if (mouse.x != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouse.radius) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (mouse.radius - distance) / mouse.radius;
+                        const directionX = forceDirectionX * force * this.density;
+                        const directionY = forceDirectionY * force * this.density;
+                        this.x -= directionX;
+                        this.y -= directionY;
+                    }
+                }
+
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+                this.hue = (this.hue + 0.2) % 360;
+            }
+            draw() {
+                ctx.fillStyle = `hsla(${this.hue}, 70%, 60%, 0.3)`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const numParticles = Math.floor(window.innerWidth / 15);
+            for (let i = 0; i < numParticles; i++) particles.push(new Particle());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach((p, i) => {
+                p.update();
+                p.draw();
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (d < 100) {
+                        ctx.strokeStyle = `hsla(${p.hue}, 70%, 60%, ${0.15 * (1 - d/100)})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => { resize(); initParticles(); });
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = event.clientX;
+            mouse.y = event.clientY;
+        });        
+        resize();
+        initParticles();
+        animate();
+        // Range Slider Logic
+        const range = document.getElementById('alphaRange');
+        const rangeValue = document.getElementById('rangeValue');
+
+        function updateRange() {
+            const val = range.value;
+            const min = range.min || 0;
+            const max = range.max || 1;
+            const percentage = ((val - min) * 100) / (max - min);
+            
+            rangeValue.textContent = val;
+            // Adjust position of the bubble to follow the thumb
+            const thumbWidth = 24;
+            const offset = thumbWidth/2 - (percentage * thumbWidth / 100);
+            rangeValue.style.left = `calc(${percentage}% + ${offset}px)`;
+            
+            // Update gradient background
+            range.style.background = `linear-gradient(to right, #38e1d6 0%, #ec4899 ${percentage}%, rgba(30, 41, 59, 0.8) ${percentage}%, rgba(30, 41, 59, 0.8) 100%)`;
+        }
+
+        if(range) {
+            range.addEventListener('input', updateRange);
+            updateRange(); // Init
+        }
+
+
+    }
+</script>
+</body>
+</html>
