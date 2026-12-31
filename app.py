@@ -75,13 +75,13 @@ def style_transfer(content_image, style_image, encoder, decoder, alpha, device):
 
     # get the content transfrom utility 
     content_transform = transforms.Compose([
-        transforms.Resize(512),
+        transforms.Resize(256), # 512
         transforms.ToTensor()
     ])
 
     # get teh style transform utlity 
     style_transform = transforms.Compose([
-        transforms.Resize(512),
+        transforms.Resize(256), # 512 
         transforms.ToTensor()
     ])
 
