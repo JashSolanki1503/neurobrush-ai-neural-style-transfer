@@ -93,15 +93,15 @@ Here:
 
 The Gram Matrix is calculated using:
 
-\[
+$$
 G = FF^T
-\]
+$$
 
 The resulting matrix has dimensions:
 
-\[
+$$
 G \in \mathbb{R}^{C \times C}
-\]
+$$
 
 Each element represents the correlation between two feature maps.
 
@@ -130,9 +130,9 @@ Let:
 
 The style loss is:
 
-\[
+$$
 L_s = \sum_l \|G_g^l-G_s^l\|_F^2
-\]
+$$
 
 Here:
 
@@ -156,9 +156,9 @@ Let:
 
 The content loss is:
 
-\[
+$$
 L_c = \|F_g-F_c\|_2^2
-\]
+$$
 
 The objective is to minimize the difference between their feature representations.
 
@@ -201,9 +201,9 @@ In this approach, the generated image itself is treated as an optimizable variab
 
 The total loss is:
 
-\[
+$$
 L_{total}=\lambda_cL_c+\lambda_sL_s
-\]
+$$
 
 Where:
 
@@ -235,9 +235,9 @@ Instead of optimizing image pixels repeatedly, we train a neural network to gene
 
 The total loss is:
 
-\[
+$$
 L_{total}=\lambda_cL_c+\lambda_sL_s
-\]
+$$
 
 **Important:** Unlike optimization-based NST, this approach updates the Transformation Network weights rather than individual image pixels.
 
@@ -272,12 +272,12 @@ Let:
 
 The AdaIN operation is:
 
-\[
+$$
 AdaIN(f_c,f_s)=
 \sigma(f_s)\left(
 \frac{f_c-\mu(f_c)}{\sigma(f_c)}
 \right)+\mu(f_s)
-\]
+$$
 
 **How does it work?**
 
@@ -313,9 +313,9 @@ Let:
 
 The content loss is:
 
-\[
+$$
 L_c=\|f_g-T\|_2^2
-\]
+$$
 
 It encourages the generated image to reconstruct the AdaIN-transformed feature representation.
 
@@ -323,14 +323,14 @@ It encourages the generated image to reconstruct the AdaIN-transformed feature r
 
 The style loss matches the channel-wise mean and standard deviation of generated features with those of the reference style features.
 
-\[
+$$
 L_s=\sum_l
 \left[
 \|\mu(f_g^l)-\mu(f_s^l)\|_2^2
 +
 \|\sigma(f_g^l)-\sigma(f_s^l)\|_2^2
 \right]
-\]
+$$
 
 Here:
 
@@ -341,9 +341,9 @@ Here:
 
 **Total Loss**
 
-\[
+$$
 L_{total}=\lambda_cL_c+\lambda_sL_s
-\]
+$$
 
 The decoder is trained to reconstruct images whose features satisfy both objectives.
 
@@ -417,13 +417,13 @@ The decoder is trained using content and style losses.
 
 ### Overall Pipeline
 
-\[
+$$
 I_c,I_s
 \rightarrow VGG
 \rightarrow AdaIN
 \rightarrow Decoder
 \rightarrow I_{generated}
-\]
+$$
 
 ---
 
