@@ -125,8 +125,8 @@ In traditional Neural Style Transfer, we calculate the Gram Matrices of the gene
 
 Let:
 
-- \(G_g\) = Gram Matrix of generated image features.
-- \(G_s\) = Gram Matrix of style image features.
+- $G_g$ = Gram Matrix of generated image features.
+- $G_s$ = Gram Matrix of style image features.
 
 The style loss is:
 
@@ -136,8 +136,8 @@ $$
 
 Here:
 
-- \(l\) represents the selected VGG layers.
-- \(\|\cdot\|_F\) represents the Frobenius norm.
+- $l$ represents the selected VGG layers.
+- $\|\cdot\|_F$ represents the Frobenius norm.
 
 The objective is to minimize the difference between the style representations of the generated and reference images.
 
@@ -151,8 +151,8 @@ Both images are passed through the same pretrained VGG network.
 
 Let:
 
-- \(F_c\) = Feature representation of the content image.
-- \(F_g\) = Feature representation of the generated image.
+- $F_c$ = Feature representation of the content image.
+- $F_g$ = Feature representation of the generated image.
 
 The content loss is:
 
@@ -207,10 +207,10 @@ $$
 
 Where:
 
-- \(L_c\) = Content Loss.
-- \(L_s\) = Style Loss.
-- \(\lambda_c\) = Content weight.
-- \(\lambda_s\) = Style weight.
+- $L_c$ = Content Loss.
+- $L_s$ = Style Loss.
+- $\lambda_c$ = Content weight.
+- $\lambda_s$ = Style weight.
 
 **Important:** In this approach, we update the generated image pixels rather than training a separate transformation network.
 
@@ -265,10 +265,10 @@ This allows us to generate a new stylized image that preserves the semantic cont
 
 Let:
 
-- \(f_c\) = Content image feature maps.
-- \(f_s\) = Style image feature maps.
-- \(\mu(f)\) = Channel-wise mean.
-- \(\sigma(f)\) = Channel-wise standard deviation.
+- $f_c$ = Content image feature maps.
+- $f_s$ = Style image feature maps.
+- $\mu(f)$ = Channel-wise mean.
+- $\sigma(f)$ = Channel-wise standard deviation.
 
 The AdaIN operation is:
 
@@ -308,8 +308,8 @@ Unlike traditional NST, AdaIN uses feature-statistics-based style loss.
 
 Let:
 
-- \(T\) = AdaIN-transformed target features.
-- \(f_g\) = Features extracted from the generated image.
+- $T$ = AdaIN-transformed target features.
+- $f_g$ = Features extracted from the generated image.
 
 The content loss is:
 
@@ -334,10 +334,10 @@ $$
 
 Here:
 
-- \(f_g^l\) = Generated image features at layer \(l\).
-- \(f_s^l\) = Style image features at layer \(l\).
-- \(\mu\) = Channel-wise mean.
-- \(\sigma\) = Channel-wise standard deviation.
+- $f_g^l$ = Generated image features at layer $l$.
+- $f_s^l$ = Style image features at layer $l$.
+- $\mu$ = Channel-wise mean.
+- $\sigma$ = Channel-wise standard deviation.
 
 **Total Loss**
 
